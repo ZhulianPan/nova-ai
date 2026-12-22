@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NOVA AI</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #0b1020;
+      color: #f4f6ff;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 20px;
+      border-bottom: 1px solid #252d45;
+      font-size: 23px;
+      font-weight: bold;
+      color: #8da8ff;
+    }
+
+    main {
+      width: 100%;
+      max-width: 850px;
+      margin: auto;
+      padding: 25px 18px;
+      flex: 1;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #9ba6c5;
+      margin-bottom: 28px;
+    }
+
+    #chat {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+    }
+
+    .message {
+      padding: 14px 17px;
+      border-radius: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      background: #263b70;
+      align-self: flex-end;
+      max-width: 85%;
+    }
+
+    .ai {
+      background: #171f35;
+      align-self: flex-start;
+      max-width: 90%;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    textarea {
+      flex: 1;
+      min-width: 0;
+      resize: vertical;
+      min-height: 54px;
+      max-height: 150px;
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid #35415f;
+      background: #151d31;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 0 22px;
+      background: #6688ff;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      color: #77829e;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>✦ NOVA AI</header>
+
+  <main>
+    <h1>你好，我是 NOVA AI</h1>
+    <div class="subtitle">你的智能 AI 助手，随时准备为你解答问题。</div>
+
+    <div id="chat">
+      <div class="message ai">
+        你好！欢迎来到 NOVA AI。有什么问题都可以问我。
+      </div>
+    </div>
+
+    <div class="input-area">
+      <textarea id="prompt" placeholder="输入你想问的问题……"></textarea>
+      <button id="send">发送</button>
+    </div>
+  </main>
+
+  <footer>NOVA AI · Your Intelligent Assistant</footer>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const promptBox = document.getElementById("prompt");
+    const sendButton = document.getElementById("send");
+
+    function addMessage(text, type) {
+      const message = document.createElement("div");
+      message.className = "message " + type;
+      message.textContent = text;
+      chat.appendChild(message);
+      window.scrollTo(0, document.body.scrollHeight);
+      return message;
+    }
+
+    async function sendMessage() {
+      const question = promptBox.value.trim();
+      if (!question) return;
+
+      addMessage(question, "user");
+      promptBox.value = "";
+      sendButton.disabled = true;
+
+      const reply = addMessage("NOVA AI 正在思考……", "ai");
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message: question })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "请求失败");
+        }
+
+        reply.textContent = data.reply || "暂时没有收到回复。";
+      } catch (error) {
+        reply.textContent = "连接失败：" + error.message;
+      } finally {
+        sendButton.disabled = false;
+        promptBox.focus();
+      }
+    }
+
+    sendButton.addEventListener("click", sendMessage);
+
+    promptBox.addEventListener("keydown", function(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
